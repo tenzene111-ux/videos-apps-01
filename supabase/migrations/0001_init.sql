@@ -339,71 +339,118 @@ alter table public.notifications enable row level security;
 alter table public.live_streams enable row level security;
 alter table public.live_stream_messages enable row level security;
 
+drop policy if exists "profiles are publicly readable" on public.profiles;
 create policy "profiles are publicly readable" on public.profiles for select using (true);
+drop policy if exists "users can update own profile" on public.profiles;
 create policy "users can update own profile" on public.profiles for update using (auth.uid() = id);
 
+drop policy if exists "public videos are readable" on public.videos;
 create policy "public videos are readable" on public.videos for select
   using (visibility = 'public' or owner_id = auth.uid());
+drop policy if exists "users can insert own videos" on public.videos;
 create policy "users can insert own videos" on public.videos for insert with check (auth.uid() = owner_id);
+drop policy if exists "users can update own videos" on public.videos;
 create policy "users can update own videos" on public.videos for update using (auth.uid() = owner_id);
+drop policy if exists "users can delete own videos" on public.videos;
 create policy "users can delete own videos" on public.videos for delete using (auth.uid() = owner_id);
 
+drop policy if exists "sounds are publicly readable" on public.sounds;
 create policy "sounds are publicly readable" on public.sounds for select using (true);
+drop policy if exists "users can add sounds" on public.sounds;
 create policy "users can add sounds" on public.sounds for insert with check (auth.uid() = created_by);
 
+drop policy if exists "hashtags are publicly readable" on public.hashtags;
 create policy "hashtags are publicly readable" on public.hashtags for select using (true);
+drop policy if exists "video_hashtags are publicly readable" on public.video_hashtags;
 create policy "video_hashtags are publicly readable" on public.video_hashtags for select using (true);
 
+drop policy if exists "follows are publicly readable" on public.follows;
 create policy "follows are publicly readable" on public.follows for select using (true);
+drop policy if exists "users can follow" on public.follows;
 create policy "users can follow" on public.follows for insert with check (auth.uid() = follower_id);
+drop policy if exists "users can unfollow" on public.follows;
 create policy "users can unfollow" on public.follows for delete using (auth.uid() = follower_id);
 
+drop policy if exists "likes are publicly readable" on public.likes;
 create policy "likes are publicly readable" on public.likes for select using (true);
+drop policy if exists "users can like" on public.likes;
 create policy "users can like" on public.likes for insert with check (auth.uid() = user_id);
+drop policy if exists "users can unlike" on public.likes;
 create policy "users can unlike" on public.likes for delete using (auth.uid() = user_id);
 
+drop policy if exists "comments are publicly readable" on public.comments;
 create policy "comments are publicly readable" on public.comments for select using (true);
+drop policy if exists "users can comment" on public.comments;
 create policy "users can comment" on public.comments for insert with check (auth.uid() = user_id);
+drop policy if exists "users can delete own comments" on public.comments;
 create policy "users can delete own comments" on public.comments for delete using (auth.uid() = user_id);
 
+drop policy if exists "comment_likes are publicly readable" on public.comment_likes;
 create policy "comment_likes are publicly readable" on public.comment_likes for select using (true);
+drop policy if exists "users can like comments" on public.comment_likes;
 create policy "users can like comments" on public.comment_likes for insert with check (auth.uid() = user_id);
+drop policy if exists "users can unlike comments" on public.comment_likes;
 create policy "users can unlike comments" on public.comment_likes for delete using (auth.uid() = user_id);
 
+drop policy if exists "users manage own saved videos" on public.saved_videos;
 create policy "users manage own saved videos" on public.saved_videos for all using (auth.uid() = user_id);
 
+drop policy if exists "members can read their conversations" on public.conversations;
 create policy "members can read their conversations" on public.conversations for select
   using (exists (select 1 from public.conversation_members m where m.conversation_id = id and m.user_id = auth.uid()));
+drop policy if exists "users can create conversations" on public.conversations;
 create policy "users can create conversations" on public.conversations for insert with check (true);
 
+drop policy if exists "members can read membership" on public.conversation_members;
 create policy "members can read membership" on public.conversation_members for select
   using (exists (select 1 from public.conversation_members m2 where m2.conversation_id = conversation_id and m2.user_id = auth.uid()));
+drop policy if exists "users can join as themself" on public.conversation_members;
 create policy "users can join as themself" on public.conversation_members for insert with check (auth.uid() = user_id);
 
+drop policy if exists "members can read messages" on public.messages;
 create policy "members can read messages" on public.messages for select
   using (exists (select 1 from public.conversation_members m where m.conversation_id = messages.conversation_id and m.user_id = auth.uid()));
+drop policy if exists "members can send messages" on public.messages;
 create policy "members can send messages" on public.messages for insert
   with check (auth.uid() = sender_id and exists (
     select 1 from public.conversation_members m where m.conversation_id = messages.conversation_id and m.user_id = auth.uid()
   ));
 
+drop policy if exists "users read own notifications" on public.notifications;
 create policy "users read own notifications" on public.notifications for select using (auth.uid() = recipient_id);
+drop policy if exists "users update own notifications" on public.notifications;
 create policy "users update own notifications" on public.notifications for update using (auth.uid() = recipient_id);
+drop policy if exists "system can insert notifications" on public.notifications;
 create policy "system can insert notifications" on public.notifications for insert with check (true);
 
+drop policy if exists "live streams are publicly readable" on public.live_streams;
 create policy "live streams are publicly readable" on public.live_streams for select using (true);
+drop policy if exists "hosts manage own stream" on public.live_streams;
 create policy "hosts manage own stream" on public.live_streams for all using (auth.uid() = host_id);
 
+drop policy if exists "stream chat is publicly readable" on public.live_stream_messages;
 create policy "stream chat is publicly readable" on public.live_stream_messages for select using (true);
+drop policy if exists "users can send stream chat" on public.live_stream_messages;
 create policy "users can send stream chat" on public.live_stream_messages for insert with check (auth.uid() = user_id);
 
 -- ---------------------------------------------------------------------------
 -- realtime
 -- ---------------------------------------------------------------------------
-alter publication supabase_realtime add table public.messages;
-alter publication supabase_realtime add table public.notifications;
-alter publication supabase_realtime add table public.live_stream_messages;
-alter publication supabase_realtime add table public.live_streams;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages') then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'notifications') then
+    alter publication supabase_realtime add table public.notifications;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'live_stream_messages') then
+    alter publication supabase_realtime add table public.live_stream_messages;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'live_streams') then
+    alter publication supabase_realtime add table public.live_streams;
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- storage buckets
@@ -413,11 +460,15 @@ insert into storage.buckets (id, name, public) values ('thumbnails', 'thumbnails
 insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true) on conflict (id) do nothing;
 insert into storage.buckets (id, name, public) values ('sounds', 'sounds', true) on conflict (id) do nothing;
 
+drop policy if exists "public read access to media" on storage.objects;
 create policy "public read access to media" on storage.objects for select
   using (bucket_id in ('videos', 'thumbnails', 'avatars', 'sounds'));
+drop policy if exists "authenticated users can upload media" on storage.objects;
 create policy "authenticated users can upload media" on storage.objects for insert to authenticated
   with check (bucket_id in ('videos', 'thumbnails', 'avatars', 'sounds'));
+drop policy if exists "users can update own media" on storage.objects;
 create policy "users can update own media" on storage.objects for update to authenticated
   using (owner = auth.uid());
+drop policy if exists "users can delete own media" on storage.objects;
 create policy "users can delete own media" on storage.objects for delete to authenticated
   using (owner = auth.uid());
