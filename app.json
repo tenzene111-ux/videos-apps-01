@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "TokFlow",
+    "slug": "videos-apps-01",
+    "scheme": "tokflow",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tokflow.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "TokFlow needs access to your camera to record videos and go live.",
+        "NSMicrophoneUsageDescription": "TokFlow needs access to your microphone to record video sound and go live.",
+        "NSPhotoLibraryUsageDescription": "TokFlow needs access to your photo library so you can upload videos.",
+        "NSPhotoLibraryAddUsageDescription": "TokFlow needs permission to save videos you create."
+      }
+    },
+    "android": {
+      "package": "com.tokflow.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "TokFlow needs access to your camera to record videos and go live.",
+          "microphonePermission": "TokFlow needs access to your microphone to record video sound and go live.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TokFlow needs access to your photo library so you can upload videos."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "TokFlow needs access to your photo library to save and select videos.",
+          "savePhotosPermission": "TokFlow needs permission to save videos you create.",
+          "isAccessMediaLocationEnabled": true
+        }
+      ],
+      "expo-av"
+    ]
+  }
+}
